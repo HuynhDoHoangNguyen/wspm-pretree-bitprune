@@ -38,8 +38,8 @@ class RunResultControllerTest {
         verifyNoInteractions(service);
     }
     @Test void metadataAndPageUseEnvelopeAndRequestId() throws Exception {
-        when(service.page(RUN, "staging", "2", "1")).thenReturn(new Page(null, List.of(), 2, 1, "9007199254740993"));
-        var result = mvc.perform(get(PATH + "/patterns?view=staging&page=2&size=1").header("X-Test-Identity", "ADMIN"))
+        when(service.page(RUN, "staging", "2", "1", "MIXED_SEQUENCE")).thenReturn(new Page(null, List.of(), 2, 1, "9007199254740993"));
+        var result = mvc.perform(get(PATH + "/patterns?view=staging&page=2&size=1&kind=MIXED_SEQUENCE").header("X-Test-Identity", "ADMIN"))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(jsonPath("$.data.total").value("9007199254740993")).andReturn();
@@ -64,7 +64,8 @@ class RunResultControllerTest {
         verify(service, never()).detail(any(), any(), any());
     }
     @Test void duplicateUnknownQueryBodyMediaAndMethodAreRejected() throws Exception {
-        for (String suffix : List.of("/patterns?view=staging&view=staging", "/patterns?sort=bad", "/results?view=staging", "/patterns/export?page=1"))
+        for (String suffix : List.of("/patterns?view=staging&view=staging", "/patterns?sort=bad",
+                "/patterns?kind=MIXED_SEQUENCE&kind=MIXED_SEQUENCE", "/results?view=staging", "/patterns/export?page=1"))
             mvc.perform(get(PATH + suffix).header("X-Test-Identity", "ADMIN")).andExpect(status().isBadRequest());
         mvc.perform(get(PATH + "/patterns").header("X-Test-Identity", "ADMIN").content(" ")).andExpect(status().isBadRequest());
         mvc.perform(get(PATH + "/patterns").header("X-Test-Identity", "ADMIN").accept("text/csv")).andExpect(status().isNotAcceptable());

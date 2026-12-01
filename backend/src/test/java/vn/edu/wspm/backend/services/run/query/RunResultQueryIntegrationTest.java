@@ -111,6 +111,36 @@ class RunResultQueryIntegrationTest {
                 jdbc.queryForList("SELECT i.* FROM PATTERN_ITEM i JOIN PATTERN p ON p.pattern_id=i.pattern_id WHERE p.run_id=? ORDER BY i.pattern_id,i.itemset_order,i.item_order", id),
                 jdbc.queryForList("SELECT * FROM RUN_ITEM_STATISTIC WHERE run_id=? ORDER BY item_id", id));
     }
+    @Test void kindFiltersWholeRunBeforePaging() throws Exception {
+        String id = staged().runId();
+        String uri = path(id) + "/patterns?view=staging";
+        var all = read(uri + "&size=100").get("data");
+        assertTrue(all.get("items").size() > 0 && all.get("items").size() < 100);
+        for (String kind : List.of("SAME_ORDER_BUNDLE", "SEQUENTIAL_CROSS_SELL", "MIXED_SEQUENCE")) {
+            var expected = new ArrayList<JsonNode>();
+            for (var pattern : all.get("items")) {
+                int sets = pattern.get("itemsetCount").asInt(), items = pattern.get("patternItemCount").asInt();
+                boolean matches = switch (kind) {
+                    case "SAME_ORDER_BUNDLE" -> sets == 1 && items > 1;
+                    case "SEQUENTIAL_CROSS_SELL" -> sets > 1 && items == sets;
+                    default -> sets > 1 && items > sets;
+                };
+                if (matches) expected.add(pattern);
+            }
+            assertFalse(expected.isEmpty(), kind);
+            for (int page = 1; page <= expected.size() + 1; page++) {
+                var data = read(uri + "&kind=" + kind + "&size=1&page=" + page).get("data");
+                assertEquals(Integer.toString(expected.size()), data.get("total").asString());
+                assertEquals(all.get("total"), data.get("result").get("storedPatternCount"));
+                if (page <= expected.size()) {
+                    assertEquals(1, data.get("items").size());
+                    assertEquals(expected.get(page - 1), data.get("items").get(0));
+                } else assertTrue(data.get("items").isEmpty());
+            }
+        }
+        mvc.perform(get(uri + "&kind=unknown").header("X-Test-Identity", "ADMIN"))
+                .andExpect(status().isBadRequest());
+    }
     @Test void bothAlgorithmsAndModesRoundTripCompleteMapsThroughPagesDetailsAndExport() throws Exception {
         for (String algorithm : List.of("WSPM_PRETREE", "WSPM_BITPRUNE")) for (String mode : List.of("ABSOLUTE", "PERCENT")) {
             var outcome = run(algorithm, mode, mode.equals("ABSOLUTE") ? .1 : 10);

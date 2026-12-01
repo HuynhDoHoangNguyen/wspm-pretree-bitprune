@@ -54,12 +54,12 @@ export function createRunResultApi(client: ReturnType<typeof createWdmApiClient>
       throw new WdmApiError('http', 400, 'VALIDATION_FAILED', 'Supply supported run and pattern IDs.');
     return client.get<PatternDetail>('/v1/admin/mining-runs/' + runId + '/patterns/' + patternId,
       { query: { view }, signal, expectedStatus: 200, decodeResponse: value => checkedView(readPatternDetail(value, runId, patternId), view) });
-  }, patterns(runId: string, page = 1, signal?: AbortSignal, view: ResultView = 'staging') {
+  }, patterns(runId: string, page = 1, signal?: AbortSignal, view: ResultView = 'staging', kind?: PatternKind) {
     if (!isRunId(runId) || !Number.isInteger(page) || page < 1 || page > 100000)
       throw new WdmApiError('http', 400, 'VALIDATION_FAILED', 'Supply a canonical run UUID and supported page.');
     return client.get<PatternPage>('/v1/admin/mining-runs/' + runId + '/patterns',
-      { query: { view, page, size: 20 }, signal, expectedStatus: 200,
-        decodeResponse: value => checkedView(readPatternPage(value, runId, page), view) });
+      { query: { view, page, size: 20, ...(kind ? { kind } : {}) }, signal, expectedStatus: 200,
+        decodeResponse: value => checkedView(readPatternPage(value, runId, page, kind), view) });
   }, async export(runId: string, view: ResultView, signal?: AbortSignal) {
     if (!isRunId(runId)) return invalid();
     const file = await client.download('/v1/admin/mining-runs/' + runId + '/patterns/export',
@@ -182,16 +182,17 @@ export function readPatternDetail(value: unknown, runId: string, patternId: stri
 }
 
 /** Structural boundary only: never reconstruct mining formulas or certify temporal rows here. */
-export function readPatternPage(value: unknown, runId: string, page: number): PatternPage {
+export function readPatternPage(value: unknown, runId: string, page: number, kind?: PatternKind): PatternPage {
   if (!object(value) || value.page !== page || value.size !== 20 || !count(value.total)
     || !Array.isArray(value.items) || value.items.length > 20) return invalid();
   const result = readRunResultMetadata(value.result, runId);
-  if ((!result.stagingReadable && !result.publishedReadable) || value.total !== result.storedPatternCount || !result.provenance) return invalid();
+  if ((!result.stagingReadable && !result.publishedReadable) || !result.provenance
+    || (kind ? decimalCompare(value.total, result.storedPatternCount) > 0 : value.total !== result.storedPatternCount)) return invalid();
   const sequenceCount = result.provenance.sequenceCount;
   const ids = new Set<string>();
   const items: PatternSummary[] = value.items.map((p: unknown) => {
     const summary = readSummary(p, runId, sequenceCount);
-    if (ids.has(summary.patternId)) return invalid();
+    if (ids.has(summary.patternId) || (kind && kind !== patternKind(summary))) return invalid();
     ids.add(summary.patternId);
     return summary;
   });
@@ -203,6 +204,16 @@ export function readPatternPage(value: unknown, runId: string, page: number): Pa
 }
 
 export type ResultView = 'staging' | 'published';
+export type PatternKind = 'SAME_ORDER_BUNDLE' | 'SEQUENTIAL_CROSS_SELL' | 'MIXED_SEQUENCE';
+
+export function isPatternKind(value: unknown): value is PatternKind {
+  return value === 'SAME_ORDER_BUNDLE' || value === 'SEQUENTIAL_CROSS_SELL' || value === 'MIXED_SEQUENCE';
+}
+
+function patternKind(pattern: PatternSummary): PatternKind | undefined {
+  if (pattern.itemsetCount === 1) return pattern.patternItemCount > 1 ? 'SAME_ORDER_BUNDLE' : undefined;
+  return pattern.patternItemCount === pattern.itemsetCount ? 'SEQUENTIAL_CROSS_SELL' : 'MIXED_SEQUENCE';
+}
 function itemSnapshot(item: PatternItem): string {
   return JSON.stringify([item.productId, item.productNameSnapshot, item.skuSnapshot, item.itemWeight, item.occurrenceCount, item.sequenceSupport]);
 }

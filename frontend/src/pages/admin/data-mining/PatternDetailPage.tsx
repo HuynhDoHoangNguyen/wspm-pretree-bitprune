@@ -3,7 +3,7 @@ import React from 'react';
 import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { runResultApi } from 'api/admin/data-mining';
-import { isPatternId } from 'api/admin/data-mining/run-results';
+import { isPatternId, isPatternKind } from 'api/admin/data-mining/run-results';
 import { isRunId } from 'api/admin/data-mining/mining-run-response';
 import useTitle from 'hooks/use-title';
 import { useWorkspaceRead } from './useWorkspaceRead';
@@ -18,6 +18,7 @@ export default function PatternDetailPage() {
   const location = useLocation();
   const page = params.get('page') || '1';
   const view = params.get('view') === 'published' ? 'published' : 'staging';
+  const kind = params.get('kind');
   const returnPage = /^[1-9][0-9]{0,5}$/.test(page) && Number(page) <= 100000 ? page : '1';
   const valid = isRunId(runId) && isPatternId(patternId);
   const read = useWorkspaceRead(valid ? `pattern-detail:${runId}:${patternId}:${view}` : '', signal => runResultApi.detail(runId, patternId, signal, view));
@@ -26,7 +27,8 @@ export default function PatternDetailPage() {
   return <Stack spacing="lg" mb={30}>
     <Title order={2}>Chi tiết pattern</Title>
     <Group><BackButton
-      to={isRunId(runId) ? '/admin/patterns?runId=' + runId + '&page=' + returnPage + (view === 'published' ? '&view=published' : '') : '/admin/patterns'}
+      to={isRunId(runId) ? '/admin/patterns?runId=' + runId + '&page=' + returnPage
+        + (view === 'published' ? '&view=published' : '') + (isPatternKind(kind) ? '&kind=' + kind : '') : '/admin/patterns'}
       state={location.state}>Về Pattern Explorer</BackButton>
     <Button disabled={!valid || read.loading} onClick={read.refresh}>Làm mới chi tiết</Button></Group>
     {!valid && <Alert color="yellow" role="alert">Run ID hoặc Pattern ID chưa hợp lệ. Không thể đọc chi tiết.</Alert>}

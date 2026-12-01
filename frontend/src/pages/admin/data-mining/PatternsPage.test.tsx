@@ -92,6 +92,45 @@ test('server pagination, browser Back, out of range recovery and detail return s
   expect(screen.getByLabelText('URL')).toHaveTextContent('/admin/mining-runs/' + id);
   expect(screen.getByLabelText('route state')).toHaveTextContent('returnTo');
 });
+test('jumps to a valid page and rejects a page beyond the result total', async () => {
+  const read = jest.spyOn(runResultApi, 'patterns').mockImplementation(async (run, page) => pageData(page, '41', run));
+  render(<App entry={'/admin/patterns?runId=' + id + '&page=1&view=staging'}/>);
+  await screen.findByRole('table');
+  const input = screen.getByLabelText('Số trang');
+  fireEvent.change(input, { target: { value: '4' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Đến trang' }));
+  expect(screen.getByText('Nhập số nguyên từ 1 đến 3.')).toBeVisible();
+  expect(read).toHaveBeenCalledTimes(1);
+
+  fireEvent.change(input, { target: { value: '3' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Đến trang' }));
+  await screen.findByText('Trang 3');
+  expect(read).toHaveBeenLastCalledWith(id, 3, expect.any(AbortSignal), 'staging');
+  expect(screen.getByLabelText('URL')).toHaveTextContent('page=3&view=staging');
+  expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+
+  fireEvent.click(screen.getByText('Browser Back'));
+  await screen.findByText('Trang 1');
+  expect(screen.getByLabelText('Số trang')).toHaveValue('1');
+});
+test('filters the run from page one, then jumps to the last matching page', async () => {
+  const read = jest.spyOn(runResultApi, 'patterns').mockImplementation(async (run, page, signal, view, kind) => {
+    const result = pageData(page, kind ? '21' : '101', run);
+    result.result.storedPatternCount = '101';
+    return result;
+  });
+  render(<App entry={'/admin/patterns?runId=' + id + '&page=3&view=staging'}/>);
+  await screen.findByText('Trang 3');
+  fireEvent.change(screen.getByLabelText('Loại mẫu'), { target: { value: 'SAME_ORDER_BUNDLE' } });
+  await screen.findByText('Trang 1');
+  expect(read).toHaveBeenLastCalledWith(id, 1, expect.any(AbortSignal), 'staging', 'SAME_ORDER_BUNDLE');
+  expect(screen.getByText('Từ 1 đến 2')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Trang cuối' }));
+  await screen.findByText('Trang 2');
+  expect(read).toHaveBeenLastCalledWith(id, 2, expect.any(AbortSignal), 'staging', 'SAME_ORDER_BUNDLE');
+  expect(screen.getByRole('link', { name: /Xem chi tiết pattern/ })).toHaveAttribute(
+    'href', expect.stringContaining('page=2&view=staging&kind=SAME_ORDER_BUNDLE'));
+});
 test.each(['0', '-1', 'abc', '100001', '99999999999999999999'])('invalid page %s falls back to 1', async page => {
   const read = jest.spyOn(runResultApi, 'patterns').mockResolvedValue(pageData());
   render(<App entry={'/admin/patterns?runId=' + id + '&page=' + page}/>); await screen.findByRole('table');

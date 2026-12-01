@@ -6,6 +6,7 @@ import java.util.List;
 /** Public read models. Internal artifact references and engine outcomes are never exposed. */
 public final class RunResultResponse {
     private RunResultResponse() {}
+    public enum PatternKind { SAME_ORDER_BUNDLE, SEQUENTIAL_CROSS_SELL, MIXED_SEQUENCE }
     public record Provenance(String version, String conversionFormatVersion, String snapshotId,
             String attemptId, String validationSha256, String sequenceSha256, String mappingSha256,
             String sequenceCount) {}
