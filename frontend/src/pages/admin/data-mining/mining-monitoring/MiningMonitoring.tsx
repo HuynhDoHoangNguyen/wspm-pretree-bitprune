@@ -137,7 +137,7 @@ function RunDetail({ runId, source, observedAt }: { runId: string; source: Minin
   const fields: [string, string][] = [
     ['RUN ID', run.runId], ['Thuật toán', run.algorithm], ['Dataset', `${run.datasetSource} · ${run.snapshotId || 'Chưa có dữ liệu'}`],
     ['Bắt đầu (UTC)', timestampText(run.startedAt)], ['Kết thúc (UTC)', timestampText(run.finishedAt)],
-    ['Thời gian theo timestamp', metric(elapsedMs(run, observedAt), 'ms')],
+    [run.status === 'RUNNING' ? 'Thời gian đã chạy' : 'Thời gian theo timestamp', metric(elapsedMs(run, observedAt), 'ms')],
     ['Minsup cấu hình', `${run.minsupMode} / ${metric(run.minsupConfigured)}`], ['Ngưỡng hiệu lực', metric(run.effectiveThreshold)],
     ['Minsup tương đối (fraction)', metric(run.minsupRelativeFraction)],
     ['MaxW / MinW / MeanW', `${metric(run.maxW)} / ${metric(run.minW)} / ${metric(run.meanW)}`],
@@ -153,11 +153,10 @@ function RunDetail({ runId, source, observedAt }: { runId: string; source: Minin
     </Paper>
     <Paper withBorder radius="lg" p="xl">
       <Title order={2} mb="md">Trạng thái Mining</Title>
-      <Text size="lg" weight={600} color={status.color}>{status.label}</Text>
-      {run.status === 'RUNNING' && <Stack spacing="sm" mt="md">
-        <Group><Loader size="sm" aria-label="Mining đang chạy"/><Text>RUNNING — đang thực thi</Text></Group>
-        <Text size="sm" color="dimmed">Chưa có dữ liệu phần trăm tiến độ. Thời gian trôi qua không biểu thị phần trăm hoàn thành.</Text>
-      </Stack>}
+      <Group spacing="sm">
+        {run.status === 'RUNNING' && <Loader size="sm" aria-label="Mining đang chạy"/>}
+        <Text size="lg" weight={600} color={status.color}>{status.label}</Text>
+      </Group>
       {run.status === 'QUEUED' && <Text mt="md">RUN chưa bắt đầu; chưa có thời gian thực thi.</Text>}
       {run.status === 'SUCCEEDED' && <Stack spacing="sm" mt="md" aria-label="Kết quả RUN thành công">
         <Text>Tổng thực thi cuối cùng: {metric(run.totalExecutionMs, 'ms')}</Text>

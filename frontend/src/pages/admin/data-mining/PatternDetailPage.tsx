@@ -30,9 +30,8 @@ export default function PatternDetailPage() {
       state={location.state}>Về Pattern Explorer</BackButton>
     <Button disabled={!valid || read.loading} onClick={read.refresh}>Làm mới chi tiết</Button></Group>
     {!valid && <Alert color="yellow" role="alert">Run ID hoặc Pattern ID chưa hợp lệ. Không thể đọc chi tiết.</Alert>}
-    {valid && (view === 'published' ? <Alert color="teal">Kết quả đã công bố và kiểm chứng manifest.</Alert> :
-      <Alert color="yellow">Kết quả staging — chưa xác minh tính đầy đủ, chưa đủ điều kiện bàn giao Combo.
-      Kiểm tra nhất quán dữ liệu không thay thế xác minh độc lập từ đầu vào hoặc oracle.</Alert>)}
+    {data && p && (view === 'published' ? <Text size="sm" weight={600}>Kết quả đã công bố</Text> :
+      <Alert color="yellow">Kết quả tạm (staging), chưa đủ điều kiện bàn giao Combo.</Alert>)}
     {read.loading && <Text role="status">Đang tải chi tiết pattern…</Text>}
     {read.error && ([404, 409, 413].includes(read.error.status || 0) ? <Alert role="alert" color="yellow" title="Chưa thể đọc chi tiết">
       <Text>{read.error.status === 404 ? 'Pattern không tồn tại hoặc không thuộc run được yêu cầu.'

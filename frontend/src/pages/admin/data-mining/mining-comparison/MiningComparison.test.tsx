@@ -45,7 +45,7 @@ test.each(['preview-other-dataset', 'preview-other-minsup', 'preview-other-param
     show();
     await screen.findByLabelText('RUN B — WSPM_BitPrune');
     fireEvent.change(screen.getByLabelText('RUN B — WSPM_BitPrune'), { target: { value: runId } });
-    expect(screen.getByText('RUN không đủ điều kiện so sánh')).toBeInTheDocument();
+    expect(screen.getByText('Chưa đủ điều kiện so sánh hiệu năng')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(row(/Speedup/)).toHaveTextContent('Chưa có dữ liệu');
     expect(row(/Memory Reduction/)).toHaveTextContent('Chưa có dữ liệu');

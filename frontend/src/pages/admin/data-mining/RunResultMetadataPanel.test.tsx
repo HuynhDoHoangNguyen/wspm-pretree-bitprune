@@ -26,7 +26,7 @@ test('renders loading then exact stored counts and independent publication warni
   render(<RunResultMetadataPanel runId={id}/>);
   expect(screen.getByText('Đang đọc metadata kết quả…')).toBeVisible();
   await screen.findByText('9007199254740993'); expect(screen.getByText('18446744073709551615')).toBeVisible();
-  expect(screen.getByText('Chưa công bố')).toBeVisible(); expect(screen.getByText(/Không dùng số hàng/)).toBeVisible();
+  expect(screen.getByText('Chưa công bố')).toBeVisible(); expect(screen.getByText('Kết quả chưa sẵn sàng để sinh combo.')).toBeVisible();
   fireEvent.click(screen.getByText('Nguồn dữ liệu đã ghi nhận cho run'));
   expect(screen.getByRole('button', { name: 'Sao chép SHA-256 SPMF lịch sử' })).toBeVisible();
   expect(screen.queryByRole('link', { name: /Combo|patterns/i })).not.toBeInTheDocument();
@@ -36,14 +36,15 @@ test.each(['UNVERIFIED', 'COMMITTED'] as const)('does not portray %s as complete
   jest.spyOn(runResultApi, 'metadata').mockResolvedValue({ ...metadata(), publicationStatus, stagingReadable: false,
     provenance: publicationStatus === 'UNVERIFIED' ? null : metadata().provenance });
   render(<RunResultMetadataPanel runId={id}/>); await screen.findByText('9007199254740993');
-  expect(screen.getByText('Tính đầy đủ: chưa xác minh · Chưa đủ điều kiện bàn giao Combo.')).toBeVisible();
+  expect(screen.getByText(/chưa thể sinh combo|trước khi sinh combo/i)).toBeVisible();
   expect(screen.getByText(publicationStatus === 'UNVERIFIED' ? 'Lịch sử chưa xác minh' : 'Có marker công bố · chưa xác minh')).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Xem pattern staging' })).not.toBeInTheDocument();
 });
 test('zero stored patterns never claims zero engine output', async () => {
   jest.spyOn(runResultApi, 'metadata').mockResolvedValue({ ...metadata(), storedPatternCount: '0', storedPatternItemCount: '0' });
   render(<RunResultMetadataPanel runId={id}/>); await screen.findByText('Chưa công bố');
-  expect(screen.getByText(/Không dùng số hàng đã lưu để kết luận engine không tạo patterns/)).toBeVisible();
+  fireEvent.click(screen.getByText('Thông tin kiểm chứng kết quả'));
+  expect(screen.getByText(/số dòng đã lưu chưa xác nhận tính đầy đủ/)).toBeVisible();
 });
 test.each([401, 403, 404, 409, 503])('handles HTTP %s safely and retries GET', async status => {
   const read = jest.spyOn(runResultApi, 'metadata').mockRejectedValueOnce(new WdmApiError('http', status, 'SAFE', 'SQL /private secret', 'req-results'))

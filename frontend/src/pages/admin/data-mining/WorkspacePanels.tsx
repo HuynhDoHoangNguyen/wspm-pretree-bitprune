@@ -30,8 +30,8 @@ export function CapacityPanel() {
     {read.loading && <Text role="status">Đang cập nhật capacity…</Text>}{read.error && <ReadError retry={read.refresh} error={read.error}/>}
     {info && (!info.enabled ? <Text>Thực thi đang tắt trên backend hiện tại.</Text> : s && <>
       <Group spacing="xl"><Text>Đang sử dụng <strong>{s.used} / {s.capacity}</strong> slot</Text><Badge color={s.available ? 'teal' : 'orange'}>Còn {s.available} slot</Badge></Group>
-      {s.closing && <Alert color="yellow">Backend đang đóng, không tiếp nhận thêm run.</Alert>}
-      {!s.available && <Alert color="yellow">Đã đầy slot. Run đã kết thúc vẫn có thể giữ slot trong bộ nhớ; hệ thống chưa có bước bàn giao kết quả tự động.</Alert>}
+      {s.closing && <Alert color="yellow">Máy chủ đang đóng và đã ngừng tiếp nhận RUN.</Alert>}
+      {!s.closing && !s.available && <Alert color="yellow">Đã hết slot. Xem danh sách RUN đang chiếm slot hoặc làm mới sau.</Alert>}
       {!!s.entries.length && <details><summary>Run đang chiếm slot ({s.entries.length})</summary><Stack spacing="xs" mt="sm">{s.entries.map(e => <Group key={e.runId}>
         {['RESERVED', 'ACTIVATING'].includes(e.state) ? <Text size="sm">{shortId(e.runId)} · chưa xác nhận tiếp nhận</Text>
           : <Anchor component={Link} to={'/admin/mining-runs/' + e.runId}>{shortId(e.runId)}</Anchor>}
@@ -43,7 +43,7 @@ export function CapacityPanel() {
 export function StoragePanel({ snapshotId, historical = false }: { snapshotId: string; historical?: boolean }) {
   const read = useWorkspaceRead('storage:' + snapshotId, signal => workspaceApi.storage(snapshotId, signal));
   return <Paper withBorder radius="md" p="md"><details><summary>Tệp dữ liệu trên backend</summary><Stack mt="md" spacing="sm">
-    {historical && <Alert color="yellow">Chưa xác minh vị trí tệp lịch sử của run này. Bên dưới là publication hiện tại của snapshot nguồn.</Alert>}
+    {historical && <Text size="sm" color="dimmed">Chưa xác minh vị trí tệp lịch sử của RUN. Đây là vị trí tệp hiện tại của snapshot nguồn.</Text>}
     <Text size="sm">File trên máy chạy backend được dùng để nạp dữ liệu; bản tải xuống là bản sao. Đường dẫn là metadata, chưa xác nhận file còn tồn tại hoặc checksum còn đúng.</Text>
     {read.loading && <Text>Đang tải vị trí tệp…</Text>}{read.error && <ReadError retry={read.refresh} error={read.error}/>}
     {read.value && <><CopyValue label="Thư mục lưu trữ backend" value={read.value.root}/>

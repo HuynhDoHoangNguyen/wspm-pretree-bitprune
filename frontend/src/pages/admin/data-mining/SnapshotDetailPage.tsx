@@ -131,9 +131,6 @@ export default function SnapshotDetailPage() {
     {loading && <Text role="status">Đang tải chi tiết snapshot…</Text>}
     {!loading && state.error && <Failure error={state.error}/>}
     {metadataRefreshFailed && <Alert role="alert" color="yellow">Đã nhận báo cáo nhưng chưa tải lại được metadata. Báo cáo vẫn được giữ; hãy tải lại chi tiết.</Alert>}
-    {(validationActivity.error || conversionActivity.error) && <Alert color="yellow" role="status">
-      Có thông báo cần xem tại bước {validationActivity.error ? 'Kiểm tra dữ liệu' : 'Chuyển đổi & thống kê'}. Hãy mở bước đó để xem chi tiết và kiểm tra lại trạng thái.
-    </Alert>}
     {detail && <>
       <Group><Anchor component={Link} to={'/admin/mining-runs?tab=history&snapshotId=' + detail.snapshotId}>Xem lịch sử run của dữ liệu này</Anchor>
         {detail.conversionStatus === 'SUCCEEDED' && <Button component={Link} to={'/admin/mining-runs?snapshotId=' + detail.snapshotId}>Chạy với dữ liệu này</Button>}</Group>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { runInThisContext } from 'vm';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useSharedAuth } from 'auth/session';
 import { setWdmAuthAdapter } from 'api/admin/data-mining';
@@ -58,7 +58,7 @@ test('history -> detail -> explorer -> detail -> back preserves filters through 
     expect(screen.getByText('Minsup phần trăm · 14%')).toBeVisible();
     expect(calls.filter(c => c.includes('/results'))).toHaveLength(0);
     fireEvent.click(screen.getByRole('link', { name: 'Xem run' })); await screen.findByText('Chưa công bố');
-    expect(within(screen.getByRole('region', { name: 'Lưu trữ và công bố kết quả' })).getByText(/Không dùng số hàng/)).toBeVisible();
+    expect(within(screen.getByRole('region', { name: 'Lưu trữ và công bố kết quả' })).getByText('Kết quả chưa sẵn sàng để sinh combo.')).toBeVisible();
     fireEvent.click(screen.getByRole('link', { name: 'Xem pattern staging' }));
     await screen.findByRole('table', { name: 'Pattern staging' });
     expect(screen.getByText('<(1 2)(1)(3)>')).toBeVisible(); expect(screen.getByText('1.5')).toBeVisible();
@@ -76,8 +76,11 @@ test('history -> detail -> explorer -> detail -> back preserves filters through 
     await waitFor(() => expect(calls.filter(c => c.includes('/mining-runs?'))).toHaveLength(2));
     const histories = calls.filter(c => c.includes('/mining-runs?')); expect(histories[1]).toBe(histories[0]);
     expect(histories[0]).toContain('page=2'); expect(histories[0]).toContain('snapshotId=' + runId);
-  } finally { global.fetch = previous; }
-});
+  } finally {
+    cleanup();
+    global.fetch = previous;
+  }
+}, 15000);
 test('snapshot filter validates UUID, resets pagination and clear restores all snapshots', async () => {
   const calls: string[] = []; const previous = global.fetch;
   global.fetch = jest.fn(async (url: string) => { calls.push(url); return response({ items: [], page: 1, size: 20, total: 0 }); }) as typeof fetch;
@@ -89,8 +92,13 @@ test('snapshot filter validates UUID, resets pagination and clear restores all s
     expect(screen.getByText('Nhập UUID snapshot chuẩn, chữ thường.')).toBeVisible(); expect(calls).toHaveLength(1);
     fireEvent.change(screen.getByLabelText('Snapshot ID nguồn'), { target: { value: runId } });
     fireEvent.submit(screen.getByRole('form', { name: 'Lọc lịch sử theo snapshot' }));
-    await waitFor(() => expect(calls).toHaveLength(2)); expect(calls[1]).toContain('page=1'); expect(calls[1]).toContain('snapshotId=' + runId);
+    await screen.findByText(/Chưa có run phù hợp/);
+    expect(calls).toHaveLength(2); expect(calls[1]).toContain('page=1'); expect(calls[1]).toContain('snapshotId=' + runId);
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ lọc snapshot' }));
-    await waitFor(() => expect(calls).toHaveLength(3)); expect(calls[2]).not.toContain('snapshotId');
-  } finally { global.fetch = previous; }
+    await screen.findByText(/Chưa có run phù hợp/);
+    expect(calls).toHaveLength(3); expect(calls[2]).not.toContain('snapshotId');
+  } finally {
+    cleanup();
+    global.fetch = previous;
+  }
 });

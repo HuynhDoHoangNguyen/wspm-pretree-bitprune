@@ -279,7 +279,8 @@ it('keeps conversion active across tab changes and exposes a hidden-step error w
   const signal = conversionFetchMock.mock.calls[1][1].signal as AbortSignal;
   fireEvent.click(screen.getByRole('tab', { name: /1. Dữ liệu gốc/ })); expect(signal.aborted).toBe(false);
   await act(async () => finish(denied(503)));
-  expect(await screen.findByText(/Có thông báo cần xem tại bước/)).toBeVisible();
+  expect(await screen.findByText('Cần xem thông báo')).toBeVisible();
+  expect(screen.queryByText(/Có thông báo cần xem tại bước/)).not.toBeInTheDocument();
   expect(screen.getByRole('tab', { name: /3. Chuyển đổi/ })).toHaveTextContent('Cần xem thông báo');
   fireEvent.click(screen.getByRole('tab', { name: /3. Chuyển đổi/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Chưa thể xác nhận conversion');

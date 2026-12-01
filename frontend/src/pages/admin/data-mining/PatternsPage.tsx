@@ -58,9 +58,8 @@ export default function PatternsPage() {
     {!runId && <Text>Chọn run từ lịch sử hoặc nhập Run ID. Trang tự chọn kết quả đã công bố khi server xác minh được.</Text>}
     {!!runId && !valid && <Alert color="yellow" role="alert">Run ID trên URL chưa hợp lệ. Nhập UUID chữ thường để tiếp tục.</Alert>}
     {valid && <>
-      {view === 'published' ? <Alert color="teal">Kết quả đã công bố; API kiểm chứng manifest trước khi đọc.</Alert> :
-        view === 'staging' ? <Alert color="yellow">Kết quả staging — chưa xác minh tính đầy đủ, chưa đủ điều kiện bàn giao Combo.
-        Run hoàn tất không chứng minh pattern đã được lưu đầy đủ.</Alert> : null}
+      {view === 'published' ? <Text size="sm" weight={600}>Kết quả đã công bố</Text> :
+        view === 'staging' ? <Alert color="yellow">Kết quả tạm (staging), chưa đủ điều kiện bàn giao Combo.</Alert> : null}
       {result && view && <RunResultExportButton key={runId + view} runId={runId} view={view}/>}
       <Group position="apart"><Text size="sm" style={{ overflowWrap: 'anywhere' }}>Run: {runId}</Text>
         <Button onClick={read.refresh} disabled={read.loading}>Làm mới danh sách</Button></Group>
@@ -91,9 +90,11 @@ export default function PatternsPage() {
         <Group><Button variant="default" disabled={page === 1} onClick={() => move(1)}>Trang đầu</Button>
           <Button variant="default" disabled={page === 1} onClick={() => move(page - 1)}>Trang trước</Button>
           <Text>Trang {page}</Text><Button variant="default" disabled={!hasNext || page === 100000} onClick={() => move(page + 1)}>Trang sau</Button></Group>
-        <Text size="xs" color="dimmed">Thứ tự: support giảm dần → weight giảm dần → ID giảm dần.
-          {view === 'published' ? ' Kết quả mỗi lần đọc được kiểm chứng với manifest công bố.' : ' Các trang được đọc riêng; staging có thể thay đổi giữa các lần đọc. Trang danh sách staging chưa xác minh temporal rows.'}
-          Canonical giữ ranh giới itemset. Mở chi tiết để xem item và tên/SKU snapshot.</Text>
+        <details><summary>Thông tin sắp xếp và kiểm chứng</summary>
+          <Text size="sm" mt="xs">Thứ tự: support giảm dần → weight giảm dần → ID giảm dần.
+            {view === 'published' ? ' Kết quả mỗi lần đọc được kiểm chứng với manifest công bố.' : ' Dữ liệu staging có thể thay đổi giữa các lần đọc. Danh sách staging chưa xác minh temporal rows.'}
+            {' '}Mở chi tiết để xem ranh giới itemset và tên/SKU snapshot.</Text>
+        </details>
         <Text size="xs" color="dimmed">Chính sách weight: EQ2_EQ3_ARITHMETIC_MEAN_V1. Các giá trị được hiển thị từ API.</Text>
       </>}
     </>}
