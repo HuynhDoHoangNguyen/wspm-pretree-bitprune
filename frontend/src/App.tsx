@@ -41,7 +41,8 @@ import InventoryManage from 'pages/inventory';
 import WarehouseManage, { WarehouseCreate, WarehouseUpdate } from 'pages/warehouse';
 import DestinationManage, { DestinationCreate, DestinationUpdate } from 'pages/destination';
 import DocketReasonManage, { DocketReasonCreate, DocketReasonUpdate } from 'pages/docket-reason';
-import OrderManage, { OrderCreate, OrderUpdate } from 'pages/order';
+import { OrderCreate, OrderUpdate } from 'pages/order';
+import AdminOrders from 'pages/admin/orders/AdminOrders';
 import OrderResourceManage, { OrderResourceCreate, OrderResourceUpdate } from 'pages/order-resource';
 import OrderCancellationReasonManage, {
   OrderCancellationReasonCreate,
@@ -74,8 +75,8 @@ import PromotionManage, { PromotionCreate, PromotionUpdate } from 'pages/promoti
 import ClientProduct from 'pages/client-product';
 import ClientCart from 'pages/client-cart';
 import WaybillManage, { WaybillCreate, WaybillUpdate } from 'pages/waybill';
-import ClientOrder from 'pages/client-order';
-import ClientOrderDetail from 'pages/client-order-detail';
+import CustomerOrders from 'pages/orders/CustomerOrders';
+import { customerOrderDetailPath, customerOrdersPath } from 'pages/orders/customer-order-location';
 import ClientChat from 'pages/client-chat';
 import { StompSessionProvider } from 'react-stomp-hooks';
 import ApplicationConstants from 'constants/ApplicationConstants';
@@ -174,16 +175,9 @@ function App() {
                       <ClientCart/>
                     </ProtectedRoute>
                   )}/>
-                  <Route path="/order" element={(
-                    <ProtectedRoute>
-                      <ClientOrder/>
-                    </ProtectedRoute>
-                  )}/>
-                  <Route path="/order/detail/:code" element={(
-                    <ProtectedRoute>
-                      <ClientOrderDetail/>
-                    </ProtectedRoute>
-                  )}/>
+                  <Route path={customerOrdersPath} element={<CustomerOrders/>}/>
+                  <Route path={customerOrderDetailPath} element={<CustomerOrders detail/>}/>
+                  <Route path={customerOrderDetailPath + '/:code'} element={<CustomerOrders detail/>}/>
                   <Route path="/user/chat" element={(
                     <ProtectedRoute>
                       <StompSessionProvider url={ApplicationConstants.WEBSOCKET_PATH}>
@@ -318,7 +312,8 @@ function App() {
                   <Route path={ManagerPath.DOCKET_REASON + '/create'} element={<DocketReasonCreate/>}/>
                   <Route path={ManagerPath.DOCKET_REASON + '/update/:id'} element={<DocketReasonUpdate/>}/>
                   {/* ORDER */}
-                  <Route path={ManagerPath.ORDER} element={<OrderManage/>}/>
+                  <Route path={ManagerPath.ORDER} element={<AdminOrders/>}/>
+                  <Route path={ManagerPath.ORDER_DETAIL} element={<AdminOrders detail/>}/>
                   <Route path={ManagerPath.ORDER + '/create'} element={<OrderCreate/>}/>
                   <Route path={ManagerPath.ORDER + '/update/:id'} element={<OrderUpdate/>}/>
                   {/* ORDER_RESOURCE */}

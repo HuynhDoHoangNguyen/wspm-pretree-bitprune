@@ -1,18 +1,9 @@
 import React from 'react';
 import { Box, Group, Paper, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
 import type { InvoiceDocument } from 'api/invoices';
+import { formatDecimalAmount as invoiceAmount, formatVietnamTime as invoiceTime } from 'utils/commerce-format';
 
-const vietnamTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh' });
-
-export function invoiceTime(iso: string | null) {
-  return iso ? vietnamTime.format(new Date(iso)) : 'Chưa ghi nhận';
-}
-
-export function invoiceAmount(amount: string, currency?: string) {
-  const [integer, fraction] = amount.split('.');
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return grouped + (fraction ? ',' + fraction : '') + (currency ? '\u00a0' + currency : '');
-}
+export { invoiceAmount, invoiceTime };
 
 const methods: Record<string, string> = {
   COD: 'Thanh toán khi nhận hàng', BANK_TRANSFER: 'Chuyển khoản', E_WALLET: 'Ví điện tử', CARD: 'Thẻ',

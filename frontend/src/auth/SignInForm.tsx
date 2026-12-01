@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Container, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { adminInvoicePath, invoiceSignInDestination } from 'pages/invoices/invoiceLocation';
+import { customerOrderSignInDestination } from 'pages/orders/customer-order-location';
 import { authFieldErrors, AuthFormErrors, authMessage } from './api';
 import { authSession, useSharedAuth } from './session';
 
@@ -10,6 +11,7 @@ export default function SignInForm({ admin = false }: { admin?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const invoiceDestination = !admin ? invoiceSignInDestination(location.state?.invoiceReturnTo) : undefined;
+  const orderDestination = !admin ? customerOrderSignInDestination(location.state?.orderReturnTo) : undefined;
   const [username, setUsername] = useState(''), [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(state.error || '');
   const [errors, setErrors] = useState<AuthFormErrors>({}), [serverErrors, setServerErrors] = useState<AuthFormErrors>({});
@@ -21,6 +23,7 @@ export default function SignInForm({ admin = false }: { admin?: boolean }) {
     if (!busy && name) form.current?.querySelector<HTMLInputElement>('[name="' + name + '"]')?.focus();
   }, [busy, serverErrors]);
   const landing = (roles?: string[]) => {
+    if (orderDestination && roles?.includes('CUSTOMER')) return orderDestination;
     if (roles?.includes('ADMIN')) return invoiceDestination ? adminInvoicePath : '/admin';
     if (invoiceDestination && roles?.includes('CUSTOMER')) return invoiceDestination;
     return '/';

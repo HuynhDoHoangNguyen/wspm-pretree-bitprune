@@ -52,6 +52,9 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
     private static final List<PathPattern> INVOICE_CUSTOMER_READS =
             List.of("/api/v1/me/invoices", "/api/v1/me/invoices/{invoiceId}").stream()
                     .map(PathPatternParser.defaultInstance::parse).toList();
+    private static final List<PathPattern> ORDER_CUSTOMER_READS =
+            List.of("/api/v1/me/orders", "/api/v1/me/orders/detail").stream()
+                    .map(PathPatternParser.defaultInstance::parse).toList();
     private final StrictHttpFirewall firewall = new StrictHttpFirewall();
     private final ObjectMapper mapper;
     private final SharedRequestAuthenticator authenticator;
@@ -118,6 +121,8 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
         if ("GET".equals(request.getMethod()) && COMBO_READS.stream().anyMatch(route -> route.matches(path)))
             return true;
         if ("GET".equals(request.getMethod()) && INVOICE_CUSTOMER_READS.stream().anyMatch(route -> route.matches(path)))
+            return true;
+        if ("GET".equals(request.getMethod()) && ORDER_CUSTOMER_READS.stream().anyMatch(route -> route.matches(path)))
             return true;
         return ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
                 && PUBLIC_READS.stream().anyMatch(route -> route.matches(path));
