@@ -15,6 +15,7 @@ import {
   List,
   Icon,
   Message,
+  Receipt,
   Users
 } from 'tabler-icons-react';
 import { useLocation } from 'react-router-dom';
@@ -23,6 +24,7 @@ import useAppStore from 'stores/use-app-store';
 import useDefaultNavbarStyles from 'components/DefaultNavbar/DefaultNavbar.styles';
 import { useSharedAuth } from 'auth/session';
 import DataMiningNavigation from 'pages/admin/data-mining/DataMiningNavigation';
+import { adminInvoiceLabel, adminInvoicePath } from 'pages/invoices/invoiceLocation';
 
 
 interface NavbarLink {
@@ -213,6 +215,11 @@ const navbarLinks: NavbarLink[] = [
         label: 'Lý do hủy đơn hàng',
       },
     ],
+  },
+  {
+    link: adminInvoicePath,
+    label: adminInvoiceLabel,
+    icon: Receipt,
   },
   {
     link: '/admin/waybill',

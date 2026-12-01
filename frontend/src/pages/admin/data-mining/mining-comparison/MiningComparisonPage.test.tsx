@@ -64,10 +64,14 @@ test('comparison production includes later list pages and fetches details only f
   expect(within(table).getByRole('row', { name: /Đỉnh JVM heap lấy mẫu/ })).toHaveTextContent('2.0482.048');
   expect(within(table).getByRole('row', { name: /Dataset I\/O/ })).toHaveTextContent('1010');
   expect(within(table).getByRole('row', { name: /Output I\/O/ })).toHaveTextContent('Chưa có dữ liệu');
-  expect(screen.getByText('Chưa đủ dữ liệu để so sánh hợp lệ')).toBeInTheDocument();
+  expect(screen.getByText('Chưa đủ điều kiện so sánh hiệu năng')).toBeInTheDocument();
   expect(screen.queryByText(/Speedup|Runtime Reduction|Memory Reduction/)).not.toBeInTheDocument();
   expect(screen.getAllByRole('img')).toHaveLength(3);
   expect(screen.getByLabelText('Biểu đồ số liệu RUN đã lưu')).toBeInTheDocument();
+  const reasons = screen.getByText('Xem lý do').closest('details');
+  expect(reasons).not.toHaveAttribute('open');
+  fireEvent.click(screen.getByText('Xem lý do'));
+  expect(reasons).toHaveAttribute('open');
 });
 
 test('comparison production clears the previous pair, aborts stale detail and reads the new selection', async () => {
@@ -106,7 +110,7 @@ test('comparison production never treats injected PreviewPairCheck as verified e
     origin: 'PREVIEW_ONLY', preTreeRunId: a.runId, bitPruneRunId: b.runId,
     configurationVerified: true, measurementConditionsVerified: true, fullPatternSupportMatch: true,
   }] }) }}/>);
-  expect(await screen.findByText('Chưa đủ dữ liệu để so sánh hợp lệ')).toBeInTheDocument();
+  expect(await screen.findByText('Chưa đủ điều kiện so sánh hiệu năng')).toBeInTheDocument();
   expect(screen.getByText(/toàn bộ cấu hình mining; DTO chưa có K/)).toBeInTheDocument();
   expect(screen.getByText(/Chưa xác nhận cùng điều kiện đo/)).toBeInTheDocument();
   expect(screen.getByText(/Chưa xác nhận toàn bộ pattern/)).toBeInTheDocument();
@@ -154,6 +158,7 @@ test('PERCENT remains visible and explicitly unsupported without changing saved 
   expect(within(table).getByRole('row', { name: /Mode support đã lưu/ })).toHaveTextContent('PERCENT');
   expect(within(table).getByRole('row', { name: /Ngưỡng hiệu lực/ })).toHaveTextContent('0,98');
   expect(within(table).getByRole('row', { name: /MaxW/ })).toHaveTextContent('11');
+  fireEvent.click(screen.getByText('Xem lý do'));
   expect(screen.getByText(/không tự chuyển PERCENT thành RELATIVE/)).toBeVisible();
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });

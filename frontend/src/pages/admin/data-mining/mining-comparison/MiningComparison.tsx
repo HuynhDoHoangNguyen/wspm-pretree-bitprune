@@ -136,16 +136,8 @@ function ComparisonValues({ a, b, data, preview }: { a: MiningRunDetail; b: Mini
       ['Kết thúc (UTC)', a.finishedAt || 'Chưa có dữ liệu', b.finishedAt || 'Chưa có dữ liệu', '—']);
   }
   return <>
-    <Alert color="blue" title="Giới hạn dữ liệu và phép đo">
-      DTO chưa có K, toàn bộ cấu hình mining, điều kiện JVM/phần cứng hoặc đối chiếu đầy đủ pattern → exact support.
-      {preview ? ' Cặp hợp lệ dưới đây dựa trên giả định bổ sung chỉ trong fixture, không phải bằng chứng thực nghiệm.'
-        : ' Chỉ hiển thị số liệu nguồn; chưa thể xác nhận hai RUN có điều kiện đo tương đương.'}
-      Runtime dùng totalExecutionMs (tổng thực thi), không trộn với DFS hoặc completeAlgorithmMs.
-      Bộ nhớ là JVM heap lấy mẫu, không phải RAM phần cứng chính xác. Số pattern bằng nhau chưa chứng minh kết quả tương đương.
-    </Alert>
-    {!result.eligible && <Alert color="yellow" title={preview ? 'RUN không đủ điều kiện so sánh' : 'Chưa đủ dữ liệu để so sánh hợp lệ'} role="alert">
-      <ul>{result.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
-      Không tính chỉ số cải thiện cho cặp này. Biểu đồ số liệu nguồn chỉ mô tả từng RUN, chưa chứng minh hiệu năng tương đương.
+    {!result.eligible && <Alert color="yellow" title="Chưa đủ điều kiện so sánh hiệu năng" role="alert">
+      <details><summary>Xem lý do</summary><ul>{result.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul></details>
     </Alert>}
     {result.eligible && <>
       <Text color="blue" weight={600}>Cặp fixture đủ điều kiện minh họa — không kết luận nghiên cứu.</Text>
@@ -181,7 +173,7 @@ function ComparisonValues({ a, b, data, preview }: { a: MiningRunDetail; b: Mini
     </section>}
     <Paper withBorder p="lg" radius="lg">
       <Title order={2} mb="sm">Bảng đối chiếu RUN</Title>
-      <Text color="dimmed" size="xs" mb="sm">Số liệu nguồn; chênh lệch = BitPrune − PreTree. Không diễn giải cặp không hợp lệ thành kết luận hiệu năng.</Text>
+      <Text color="dimmed" size="xs" mb="sm">Chênh lệch bằng BitPrune trừ PreTree. Thời gian dùng tổng thực thi, bộ nhớ dùng đỉnh JVM heap lấy mẫu. Số pattern bằng nhau chưa chứng minh hai tập kết quả tương đương.</Text>
       <ScrollArea><Table aria-label="Bảng so sánh tổng hợp" style={{ minWidth: 600 }}>
         <thead><tr><th>Chỉ số</th><th>PreTree</th><th>BitPrune</th><th>Chênh lệch</th></tr></thead>
         <tbody>{(preview || result.eligible ? rows : rows.filter(([label]) => !['Speedup (PreTree / BitPrune)', 'Runtime Reduction', 'Memory Reduction (heap lấy mẫu)'].includes(label))).map(([label, av, bv, delta]) => <tr key={label}><th scope="row">{label}</th><td>{av}</td><td>{bv}</td><td>{delta}</td></tr>)}</tbody>

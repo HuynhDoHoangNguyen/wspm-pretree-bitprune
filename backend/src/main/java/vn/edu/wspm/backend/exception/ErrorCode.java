@@ -36,6 +36,8 @@ public enum ErrorCode {
     NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "Requested response media type is not supported."),
     IDENTITY_CONFLICT(HttpStatus.CONFLICT, "Account identity is already in use."),
     INVALID_RESOURCE_STATE(HttpStatus.CONFLICT, "Resource state does not permit this operation."),
+    INVOICE_NOT_ELIGIBLE(HttpStatus.CONFLICT, "Order is not eligible for invoice issuance."),
+    STALE_INVOICE_PREVIEW(HttpStatus.CONFLICT, "Invoice preview has changed."),
     PAYLOAD_TOO_LARGE(
             HttpStatus.CONTENT_TOO_LARGE,
             "Export exceeds configured limits; select a smaller period."),

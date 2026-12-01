@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.*;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import vn.edu.wspm.backend.dto.run.result.RunResultResponse.PatternKind;
 import vn.edu.wspm.backend.dto.run.result.RunResultResponse.PatternSummary;
 
 /** Read projections only; the caller owns the single repeatable-read transaction. No locking reads. */
@@ -33,8 +34,24 @@ public class RunResultQueryRepository {
             + "CAST(itemset_count AS CHAR) AS sets,CAST(pattern_item_count AS CHAR) AS items";
     private static final String ORDER = " ORDER BY support_abs DESC,pattern_weight DESC,pattern_id DESC";
     public List<PatternSummary> page(String run, int offset, int size) {
-        return jdbc.query("SELECT " + COLUMNS + " FROM PATTERN WHERE run_id=:run" + ORDER + " LIMIT :size OFFSET :offset",
+        return page(run, offset, size, null);
+    }
+    public List<PatternSummary> page(String run, int offset, int size, PatternKind kind) {
+        return jdbc.query("SELECT " + COLUMNS + " FROM PATTERN WHERE run_id=:run" + kindCondition(kind)
+                        + ORDER + " LIMIT :size OFFSET :offset",
                 Map.of("run", run, "offset", offset, "size", size), (r, n) -> parent(r));
+    }
+    public String countByKind(String run, PatternKind kind) {
+        return jdbc.queryForObject("SELECT CAST(COUNT(*) AS CHAR) FROM PATTERN WHERE run_id=:run"
+                + kindCondition(kind), Map.of("run", run), String.class);
+    }
+    private static String kindCondition(PatternKind kind) {
+        if (kind == null) return "";
+        return switch (kind) {
+            case SAME_ORDER_BUNDLE -> " AND itemset_count=1 AND pattern_item_count>1";
+            case SEQUENTIAL_CROSS_SELL -> " AND itemset_count>1 AND pattern_item_count=itemset_count";
+            case MIXED_SEQUENCE -> " AND itemset_count>1 AND pattern_item_count>itemset_count";
+        };
     }
     public PatternSummary pattern(String run, String id) {
         var rows = jdbc.query("SELECT " + COLUMNS + " FROM PATTERN WHERE run_id=:run AND pattern_id=CAST(:id AS UNSIGNED)",

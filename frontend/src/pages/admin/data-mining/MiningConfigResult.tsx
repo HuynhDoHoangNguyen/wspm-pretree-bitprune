@@ -17,13 +17,13 @@ export default function MiningConfigResult({ preview, validation, error }: { pre
   return <Stack aria-live="polite">
     {!preview && !validation && !error && <Paper withBorder radius="md" p="lg"><Title order={3}>Kết quả cấu hình</Title><Text mt="sm" color="dimmed">Chọn dữ liệu và nhập minsup, sau đó xem trước hoặc kiểm tra cấu hình. Thống kê và ngưỡng từ backend sẽ xuất hiện tại đây.</Text></Paper>}
     {error && <Alert role="alert" color="red" title={zero ? 'Cấu hình ngoài phạm vi hỗ trợ' : 'Chưa thể xác nhận cấu hình'}>
-      <Text>{zero ? 'Ngưỡng hiệu dụng bằng zero. Hãy điều chỉnh minsup; ngữ nghĩa ngưỡng zero chưa được nghiệm thu.'
+      <Text>{zero ? 'Ngưỡng hiệu dụng bằng 0. Hãy chỉnh minsup rồi kiểm tra lại.'
         : error.code === 'MINING_BINDING_CHANGED' ? 'Thông tin snapshot đã thay đổi. Hãy xem trước và kiểm tra lại.'
           : messages[error.status ?? 0] || 'Không thể xác nhận phản hồi. Hãy kiểm tra kết nối và thử lại bằng thao tác của bạn.'}</Text>
       {error.requestId && <Text size="sm">Mã yêu cầu: {error.requestId}</Text>}
     </Alert>}
     {validation && <Alert role="status" color="teal" title="Cấu hình thuộc phạm vi hỗ trợ">
-      Cấu hình đã qua kiểm tra tại thời điểm này. Chưa tạo lần chạy; khi thực thi, hệ thống phải xác minh lại dữ liệu.
+      Bạn có thể tạo lần chạy. Hệ thống sẽ kiểm tra lại dữ liệu khi thực thi.
     </Alert>}
     {preview && !validation && <Text role="status">Đã xem trước dữ liệu; chưa xác nhận cấu hình thuộc phạm vi hỗ trợ.</Text>}
     {preview && <Paper withBorder radius="md" p="lg"><Title order={3}>Thống kê dataset</Title>

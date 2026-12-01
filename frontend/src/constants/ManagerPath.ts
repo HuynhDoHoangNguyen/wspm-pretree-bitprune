@@ -43,6 +43,7 @@ class ManagerPath {
   static TRANSFER = '/admin/inventory/transfer';
 
   static ORDER = '/admin/order';
+  static ORDER_DETAIL = ManagerPath.ORDER + '/detail';
   static ORDER_RESOURCE = '/admin/order/resource';
   static ORDER_CANCELLATION_REASON = '/admin/order/cancellation-reason';
 

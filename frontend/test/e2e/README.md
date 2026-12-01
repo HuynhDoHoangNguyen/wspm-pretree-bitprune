@@ -1,5 +1,25 @@
 # Browser E2E gates
 
+## INV-04 invoice UI gate
+
+From the repository root (PowerShell), create a fresh frontend build and run
+the real HTTP tests to compile the backend and record its test classpath.
+
+```powershell
+$env:BUILD_PATH='../.agent-workspace/inv04-build-' + [guid]::NewGuid().ToString('N')
+npm --prefix frontend run build
+mvn -B -pl backend -am test -Dtest=InvoiceHttpIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false
+$env:WDM_E2E_BUILD_DIR=$env:BUILD_PATH.Substring(3)
+node frontend/test/e2e/run.mjs --invoice
+```
+
+This gate uses headless Edge, the production frontend build, shared Auth over
+HTTPS, a local backend process, and owned MySQL with Flyway V1–V6. It loads the
+invoice source-order fixture and checks Admin preview, issuance and filters,
+plus Customer ownership and the mobile detail layout. Results and the mobile
+screenshot are under `.agent-workspace/phase-wdm/INV-04-*`. The gate cleans its
+processes, database container, and temporary TLS keys.
+
 ## Compact Combo popup smoke
 
 After a production build into a fresh `BUILD_PATH`, set `WDM_E2E_BUILD_DIR`

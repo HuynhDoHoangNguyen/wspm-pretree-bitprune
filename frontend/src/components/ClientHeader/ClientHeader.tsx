@@ -28,6 +28,7 @@ import {
   Login,
   Logout,
   MessageCircle,
+  Receipt,
   Search,
   Settings,
   ShoppingCart,
@@ -41,6 +42,8 @@ import { useElementSize } from '@mantine/hooks';
 import useAuthStore from 'stores/use-auth-store';
 import { useSharedAuth } from 'auth/session';
 import { useSignOut } from 'auth/useSignOut';
+import { invoiceNavigation } from 'pages/invoices/invoiceLocation';
+import { customerOrdersLabel, customerOrdersPath } from 'pages/orders/customer-order-location';
 import NotifyUtils from 'utils/NotifyUtils';
 import { useQuery } from 'react-query';
 import FetchUtils, { ErrorMessage } from 'utils/FetchUtils';
@@ -81,7 +84,9 @@ function ClientHeader() {
   const { ref: refHeaderStack, width: widthHeaderStack } = useElementSize();
 
   const { user: legacyUser, currentTotalCartItems } = useAuthStore();
-  const { user } = useSharedAuth();
+  const { user, forbidden } = useSharedAuth();
+  const invoices = user && !forbidden ? invoiceNavigation(user.roles) : undefined;
+  const showOrders = !forbidden && user?.roles.includes('CUSTOMER');
 
   // Search state & function
   const navigate = useNavigate();
@@ -138,24 +143,14 @@ function ClientHeader() {
             <Group spacing="xs">
               {user?.roles.includes('ADMIN') && <Button component={Link} to="/admin" variant="light" size="sm">Trang quản trị</Button>}
               {legacyUser && (
-                <>
-                  <Tooltip label="Giỏ hàng" position="bottom">
-                    <UnstyledButton component={Link} to="/cart">
-                      <Group spacing="xs" px={theme.spacing.sm} py={theme.spacing.xs} className={classes.iconGroup}>
-                        <ShoppingCart strokeWidth={1}/>
-                        <Text weight={500} size="sm">{currentTotalCartItems}</Text>
-                      </Group>
-                    </UnstyledButton>
-                  </Tooltip>
-
-                  <Tooltip label="Đơn hàng" position="bottom">
-                    <UnstyledButton component={Link} to="/order">
-                      <Group spacing="xs" px={theme.spacing.sm} py={theme.spacing.xs} className={classes.iconGroup}>
-                        <FileBarcode strokeWidth={1}/>
-                      </Group>
-                    </UnstyledButton>
-                  </Tooltip>
-                </>
+                <Tooltip label="Giỏ hàng" position="bottom">
+                  <UnstyledButton component={Link} to="/cart">
+                    <Group spacing="xs" px={theme.spacing.sm} py={theme.spacing.xs} className={classes.iconGroup}>
+                      <ShoppingCart strokeWidth={1}/>
+                      <Text weight={500} size="sm">{currentTotalCartItems}</Text>
+                    </Group>
+                  </UnstyledButton>
+                </Tooltip>
               )}
 
               <Tooltip label="Thông báo" position="bottom">
@@ -190,6 +185,12 @@ function ClientHeader() {
                     <Menu.Item icon={<User size={14}/>} component={Link} to="/user">
                       Tài khoản
                     </Menu.Item>
+                    {showOrders && <Menu.Item icon={<FileBarcode size={14}/>} component={Link} to={customerOrdersPath}>
+                      {customerOrdersLabel}
+                    </Menu.Item>}
+                    {invoices && <Menu.Item icon={<Receipt size={14}/>} component={Link} to={invoices.path}>
+                      {invoices.label}
+                    </Menu.Item>}
                     <Menu.Item icon={<Settings size={14}/>} component={Link} to="/user/setting">
                       Thiết đặt
                     </Menu.Item>

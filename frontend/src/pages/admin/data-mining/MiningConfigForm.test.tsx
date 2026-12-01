@@ -69,7 +69,7 @@ it('network and unknown 422 failures do not imply supported config or expose arb
   render(page()); value(); fireEvent.click(checkButton()); await screen.findByRole('alert'); expect(validate).toHaveBeenCalledTimes(1);
   validate.mockRejectedValue(new WdmApiError('http', 422, 'UNKNOWN_CODE', 'private')); fireEvent.click(checkButton());
   await waitFor(() => expect(validate).toHaveBeenCalledTimes(2));
-  expect(screen.queryByText('Cấu hình thuộc phạm vi hỗ trợ')).not.toBeInTheDocument(); expect(screen.queryByText(/Ngưỡng hiệu dụng bằng zero/)).not.toBeInTheDocument();
+  expect(screen.queryByText('Cấu hình thuộc phạm vi hỗ trợ')).not.toBeInTheDocument(); expect(screen.queryByText(/Ngưỡng hiệu dụng bằng 0/)).not.toBeInTheDocument();
 });
 it('sends nothing on mount; displays server statistics and distinguishes preview from supported config', async () => {
   render(page()); expect(read).not.toHaveBeenCalled(); expect(validate).not.toHaveBeenCalled(); value(); fireEvent.click(viewButton());
@@ -107,7 +107,7 @@ it('aborts on unmount with no POST replay', async () => {
 it('zero is sent and explains only the whitelisted 422 reason, without exposing server text', async () => {
   validate.mockRejectedValue(new WdmApiError('http', 422, 'UNSUPPORTED_MINING_CONFIGURATION', 'private-text', 'req-zero', [{ field: 'minsupValue', code: 'ZERO_EFFECTIVE_THRESHOLD', message: 'private-text' }]));
   render(page()); value('0'); fireEvent.click(checkButton()); await screen.findByText('Cấu hình ngoài phạm vi hỗ trợ');
-  expect(screen.getByText(/Ngưỡng hiệu dụng bằng zero/)).toBeInTheDocument(); expect(screen.getByText('Mã yêu cầu: req-zero')).toBeInTheDocument();
+  expect(screen.getByText(/Ngưỡng hiệu dụng bằng 0/)).toBeInTheDocument(); expect(screen.getByText('Mã yêu cầu: req-zero')).toBeInTheDocument();
   expect(screen.queryByText(/private-text/)).not.toBeInTheDocument(); expect(validate).toHaveBeenCalledTimes(1);
 });
 it('clears both results on a changed artifact binding', async () => {

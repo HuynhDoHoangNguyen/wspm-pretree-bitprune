@@ -153,7 +153,7 @@ try {
     const config = { ...configuration, ...overrides, 'server.port': backendPort, 'engine.e2e.directory': directory };
     const child = launch(['-cp', classpath, 'vn.edu.wspm.e2e.EngineE2EApplication', ...Object.entries(config).map(([key, value]) => '--' + key + '=' + value)], batch + '-SERVER.log');
     current = { directory, child }; await ready(child);
-    assert.equal(sql("SELECT GROUP_CONCAT(version ORDER BY installed_rank) FROM flyway_schema_history WHERE success=1;"), '1,2,3,4,5');
+    assert.equal(sql("SELECT GROUP_CONCAT(version ORDER BY installed_rank) FROM flyway_schema_history WHERE success=1;"), '1,2,3,4,5,6');
     assert.equal(sql("SELECT COUNT(*) FROM flyway_schema_history WHERE success=0 OR type='BASELINE';"), '0');
     return directory;
   }

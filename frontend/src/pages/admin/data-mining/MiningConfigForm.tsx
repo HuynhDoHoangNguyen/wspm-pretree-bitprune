@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Group, Paper, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Button, Group, Paper, Select, Stack, TextInput, Title } from '@mantine/core';
 import { MiningRequest, MiningRunAccepted } from 'api/admin/data-mining';
 import { isSnapshotId } from 'api/admin/data-mining/dataset-response';
 import { useMiningConfiguration } from './useMiningConfiguration';
@@ -41,9 +41,8 @@ export default function MiningConfigForm({ initialSnapshotId = '', onAccepted }:
           <Select label="Mode minsup" value={mode} data={[{ value: 'PERCENT', label: 'Phần trăm (PERCENT)' }, { value: 'ABSOLUTE', label: 'Tuyệt đối (ABSOLUTE)' }]}
             onChange={next => { if (next === 'PERCENT' || next === 'ABSOLUTE') edit(() => setMode(next)); }}/>
           <TextInput label="Giá trị minsup" value={value} required inputMode="decimal" error={attempted ? valueError : undefined}
-            description={mode === 'PERCENT' ? '14 nghĩa là 14%. Có thể nhập số thập phân hoặc ký pháp như 1e-6.' : 'Ngưỡng hỗ trợ có trọng số; có thể là số thập phân.'}
+            description={mode === 'PERCENT' ? 'Nhập 14 cho 14%. Có thể dùng số thập phân hoặc ký pháp như 1e-6. Ngưỡng hiệu dụng phải lớn hơn 0 để chạy.' : 'Nhập ngưỡng hỗ trợ có trọng số. Có thể dùng số thập phân. Ngưỡng hiệu dụng phải lớn hơn 0 để chạy.'}
             onChange={event => { const next = event.currentTarget.value; edit(() => setValue(next)); }}/>
-          <Text size="sm">Ngưỡng zero có thể xem trước nhưng chưa thuộc phạm vi thực thi được hỗ trợ. Mọi ngưỡng hiển thị được lấy từ backend.</Text>
           <Group><Button type="submit" loading={operation.busy} disabled={operation.busy || !operation.allowed}>Xem trước dữ liệu</Button>
             <Button type="button" variant="outline" disabled={operation.busy || !operation.allowed} onClick={() => send('validate')}>Kiểm tra cấu hình</Button></Group>
         </Stack></fieldset>

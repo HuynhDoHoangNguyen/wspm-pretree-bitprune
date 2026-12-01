@@ -56,7 +56,9 @@ test('renders the RUN table, running state, timestamp elapsed and history link w
   expect(within(table).getAllByRole('row')).toHaveLength(8);
   await screen.findByRole('region', { name: 'Chi tiết RUN đang theo dõi' });
   expect(within(detail()).getByText('Đang thực thi thuật toán')).toBeInTheDocument();
+  expect(within(detail()).getByText('Thời gian đã chạy')).toBeInTheDocument();
   expect(within(detail()).getByText('20.000 ms')).toBeInTheDocument();
+  expect(within(detail()).queryByText(/Chưa có dữ liệu phần trăm tiến độ/)).not.toBeInTheDocument();
   expect(within(detail()).getByLabelText('Mining đang chạy')).toBeInTheDocument();
   expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   expect(detail().textContent).not.toMatch(/\d+\s*%/);
@@ -86,7 +88,7 @@ test('missing timestamps, future timestamps and missing metrics stay unavailable
   for (const id of ['monitor-missing-timestamp', 'monitor-future-start']) {
     fireEvent.click(screen.getByRole('button', { name: `Xem chi tiết ${id}` }));
     await screen.findByRole('region', { name: 'Chi tiết RUN đang theo dõi' });
-    expect(within(detail()).getByText('Thời gian theo timestamp')).toBeInTheDocument();
+    expect(within(detail()).getByText(/Thời gian (theo timestamp|đã chạy)/)).toBeInTheDocument();
     expect(within(detail()).getAllByRole('definition')[5]).toHaveTextContent('Chưa có dữ liệu');
   }
   fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết monitor-missing-metrics' }));

@@ -18,7 +18,7 @@ export class WdmApiError extends Error {
 }
 
 export interface WdmRequestOptions {
-  expectedStatus?: number;
+  expectedStatus?: number | readonly number[];
   responseMode?: 'envelope' | 'raw-health';
   query?: WdmQuery;
   signal?: AbortSignal;
@@ -127,7 +127,9 @@ export function createWdmApiClient(options: ClientOptions = {}) {
         await response.body?.cancel();
         throw new WdmApiError('aborted', null, 'REQUEST_ABORTED', 'API request was cancelled.');
       }
-      if (response.ok && requestOptions.expectedStatus !== undefined && response.status !== requestOptions.expectedStatus) {
+      const expected = requestOptions.expectedStatus;
+      const accepted = typeof expected === 'number' ? expected === response.status : expected?.includes(response.status);
+      if (response.ok && accepted === false) {
         throw new WdmApiError('response', response.status, 'INVALID_RESPONSE', 'API returned an unexpected success status.', requestId);
       }
       if (response.ok && download) {

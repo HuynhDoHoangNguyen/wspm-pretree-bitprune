@@ -7,7 +7,7 @@ beforeEach(() => Object.defineProperty(window, 'matchMedia', { configurable: tru
 it('keeps submitted config and safe uncertainty without replaying on reset', () => {
   const reset = jest.fn(); render(<MiningRunCreationFeedback phase="uncertain" submitted={runInput}
     error={new WdmApiError('http', 503, 'SERVICE_UNAVAILABLE', 'SQL /private', 'req-123')} onReset={reset}/>);
-  expect(screen.getByText('Chưa xác định kết quả tạo run')).toBeVisible(); expect(screen.getByText(/Run có thể đã được tạo/)).toBeVisible();
+  expect(screen.getByText('Chưa xác định kết quả tạo run')).toBeVisible(); expect(screen.getByText(/RUN có thể đã được tạo/)).toBeVisible();
   expect(screen.getByText(/req-123/)).toBeVisible(); expect(screen.queryByText(/SQL/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Tạo yêu cầu mới/ })); expect(reset).toHaveBeenCalledTimes(1);
 });

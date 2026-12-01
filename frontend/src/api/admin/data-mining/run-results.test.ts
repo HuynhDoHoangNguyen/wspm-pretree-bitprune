@@ -48,6 +48,13 @@ test('pattern page keeps exact IDs, canonical boundaries and selects public fiel
   const v = patternPage();
   expect(readPatternPage({ ...v, items: [{ ...pattern(), privatePath: 'secret' }] }, id, 1)).toEqual(v);
 });
+test('filtered reads keep the RUN total and reject patterns outside the requested kind', () => {
+  const page = patternPage();
+  const filtered = { ...page, result: { ...page.result, storedPatternCount: '41' } };
+  expect(readPatternPage(filtered, id, 1, 'SEQUENTIAL_CROSS_SELL')).toEqual(filtered);
+  expect(() => readPatternPage(filtered, id, 1, 'SAME_ORDER_BUNDLE')).toThrow();
+  expect(() => readPatternPage(filtered, id, 1)).toThrow();
+});
 test.each([{ patternId: 1 }, { patternId: '0' }, { patternId: '18446744073709551616' }, { supportAbs: '5' },
   { runId: id.replace(/1$/, '2') }, { patternWeight: Infinity }, { supportRatio: -1 }, { weightedSupport: NaN },
   { patternWeightPolicy: 'FUTURE' }, { itemsetCount: 3 }, { patternItemCount: 0 }, { canonicalPatternHash: 'bad' }])('rejects malformed pattern %j', patch => {

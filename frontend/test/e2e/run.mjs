@@ -13,15 +13,17 @@ import assert from 'node:assert/strict';
 import { runCases } from './cases.mjs';
 import { runDatasetCases } from './dataset-cases.mjs';
 import { runTv2Cases } from './tv2-cases.mjs';
+import { runInvoiceCases } from './invoice-cases.mjs';
 
 const datasetMode = process.argv.includes('--dataset');
 const tv2Mode = process.argv.includes('--tv2');
-const applicationMode = datasetMode || tv2Mode;
+const invoiceMode = process.argv.includes('--invoice');
+const applicationMode = datasetMode || tv2Mode || invoiceMode;
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../..');
-const prefix = tv2Mode ? 'wspm-tv2-int14-' : datasetMode ? 'wspm-wdm018-' : 'wspm-auth06-';
+const prefix = invoiceMode ? 'wspm-inv04-' : tv2Mode ? 'wspm-tv2-int14-' : datasetMode ? 'wspm-wdm018-' : 'wspm-auth06-';
 const temp = mkdtempSync(path.join(tmpdir(), prefix));
-const label = tv2Mode ? 'TV2-INT-14' : datasetMode ? 'WDM-01.8' : 'AUTH-06', name = prefix + randomBytes(5).toString('hex');
-const password = randomBytes(24).toString('hex'), db = tv2Mode ? 'tv2_int14_' + randomBytes(5).toString('hex') : 'auth06_browser_test';
+const label = invoiceMode ? 'INV-04' : tv2Mode ? 'TV2-INT-14' : datasetMode ? 'WDM-01.8' : 'AUTH-06', name = prefix + randomBytes(5).toString('hex');
+const password = randomBytes(24).toString('hex'), db = invoiceMode ? 'invoice_browser_test' : tv2Mode ? 'tv2_int14_' + randomBytes(5).toString('hex') : 'auth06_browser_test';
 const processes = [], servers = [], logStreams = [];
 let containerId, browser, buildRoot;
 const logBase = path.resolve(root, process.env.AUTH_E2E_LOG_DIR || '.agent-workspace/phase-wdm');
@@ -79,20 +81,20 @@ try {
   buildRoot = realpathSync(path.resolve(root, process.env.WDM_E2E_BUILD_DIR || 'frontend/build'));
   assert.ok(buildRoot.startsWith(realpathSync(root) + path.sep), 'Build must be inside the workspace');
   assert.ok(existsSync(path.join(buildRoot, 'index.html')), 'Build frontend first');
-  if (!tv2Mode) assert.ok(existsSync(path.join(root, 'backend/target/backend-1.0-SNAPSHOT.jar')), 'Package backend first');
+  if (!tv2Mode && !invoiceMode) assert.ok(existsSync(path.join(root, 'backend/target/backend-1.0-SNAPSHOT.jar')), 'Package backend first');
   const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex');
   writeFileSync(path.join(logDirectory, 'PREPARATION.json'), JSON.stringify({
     node: process.version, java: command('java', ['--version']).split('\n')[0],
     gitHead: command('git', ['rev-parse', 'HEAD']), buildDirectory: path.relative(root, buildRoot),
     indexSha256: digest(path.join(buildRoot, 'index.html')),
     manifestSha256: digest(path.join(buildRoot, 'asset-manifest.json')),
-    backendJarSha256: tv2Mode ? null : digest(path.join(root, 'backend/target/backend-1.0-SNAPSHOT.jar')),
+    backendJarSha256: tv2Mode || invoiceMode ? null : digest(path.join(root, 'backend/target/backend-1.0-SNAPSHOT.jar')),
   }, null, 2));
   const backendPort = await freePort(), httpPort = await freePort(), httpsPort = await freePort();
   const httpOrigin = 'http://127.0.0.1:' + httpPort, httpsOrigin = 'https://127.0.0.1:' + httpsPort;
   containerId = command('docker', ['run', '--detach', '--rm', '--name', name, '--label', 'codex-task=' + label,
     '--env', 'MYSQL_ROOT_PASSWORD=' + password, '--env', 'MYSQL_DATABASE=' + db,
-    '--publish', '127.0.0.1::3306', 'mysql:8.4']);
+    '--publish', '127.0.0.1::3306', 'mysql:8.4', ...(invoiceMode ? ['--log-bin-trust-function-creators=1'] : [])]);
   verifyContainer();
   const port = JSON.parse(command('docker', ['inspect', containerId]))[0].NetworkSettings.Ports['3306/tcp'][0].HostPort;
   let mysqlReady = false;
@@ -100,10 +102,11 @@ try {
     try { sql('SELECT 1'); mysqlReady = true; break; } catch { await delay(1000); }
   }
   assert.ok(mysqlReady, 'Isolated MySQL readiness');
-  if (!tv2Mode) {
+  if (!tv2Mode && !invoiceMode) {
   const v2 = readFileSync(path.join(root, 'backend/src/main/resources/db/migration/V2__complete_laptop_combo_schema.sql'), 'utf8');
   const definitions = v2.match(/^(?:CREATE TABLE|ALTER TABLE) `.*?;/gms);
   assert.equal(definitions.length, 47); sql(definitions.join('\n'));
+  sql(readFileSync(path.join(root, 'backend/src/main/resources/db/migration/V6__invoice_schema.sql'), 'utf8'));
   sql("INSERT INTO ROLE(role_id,code,name) VALUES('customer-role','CUSTOMER','Customer'),('admin-role','ADMIN','Admin');");
   }
   const jwtSecret = randomBytes(32);
@@ -127,6 +130,23 @@ try {
     server = launch('java', ['-cp', classpath, 'vn.edu.wspm.backend.repositories.Tv2BrowserApplication'], 'SERVER.log',
       { SPRING_APPLICATION_JSON: JSON.stringify(configuration), TV2_INT14_MODE: 'OWNED_DISPOSABLE_INT14', TV2_INT14_DATABASE: db,
         TV2_INT14_METADATA: path.join(temp, 'tv2-metadata.json') });
+  } else if (invoiceMode) {
+    const report = readFileSync(path.join(root,
+      'backend/target/surefire-reports/TEST-vn.edu.wspm.backend.controllers.api.v1.invoice.InvoiceHttpIntegrationTest.xml'), 'utf8');
+    const classpath = report.match(/<property name="java.class.path" value="([^"]+)"/)[1]
+      .replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+    const configuration = {
+      'debug': false, 'server.address': '127.0.0.1', 'server.port': backendPort, 'spring.config.import': '',
+      'spring.datasource.url': `jdbc:mysql://127.0.0.1:${port}/${db}?allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`,
+      'spring.datasource.username': 'root', 'spring.datasource.password': password, 'spring.flyway.baseline-on-migrate': false,
+      'auth.jwt.secret': jwtSecret.toString('base64'), 'auth.jwt.issuer': 'https://invoice-browser.example.test',
+      'auth.jwt.key-id': 'invoice-browser-test-key', 'auth.allowed-origins': httpsOrigin, 'auth.cookie-secure': true,
+      'wdm.snapshot-storage.root': path.join(temp, 'snapshots'), 'catalog.images.root': path.join(temp, 'images'),
+      'wdm.execution.enabled': false, 'wdm.result-publication.enabled': false,
+      'invoice.seller-name': 'Cửa hàng thử nghiệm', 'invoice.seller-address': '10 Đường Mẫu, TP. Hồ Chí Minh',
+    };
+    server = launch('java', ['-cp', classpath, 'vn.edu.wspm.backend.BackendApplication'], 'SERVER.log',
+      { SPRING_APPLICATION_JSON: JSON.stringify(configuration) });
   } else server = launch('java', ['-jar', 'backend/target/backend-1.0-SNAPSHOT.jar', '--debug=false', '--server.port=' + backendPort,
     '--spring.datasource.url=jdbc:mysql://127.0.0.1:' + port + '/' + db, '--spring.datasource.username=root',
     '--spring.datasource.password=' + password, '--spring.datasource.hikari.data-source-properties.allowPublicKeyRetrieval=true',
@@ -167,7 +187,8 @@ try {
   let deadline;
   try {
     await Promise.race([
-      (tv2Mode ? runTv2Cases : datasetMode ? runDatasetCases : runCases)({ browser, httpOrigin, httpsOrigin, sql, jwtSecret, root, temp, logDirectory }),
+      (invoiceMode ? runInvoiceCases : tv2Mode ? runTv2Cases : datasetMode ? runDatasetCases : runCases)
+        ({ browser, httpOrigin, httpsOrigin, sql, jwtSecret, root, temp, logDirectory }),
       new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error('Browser suite deadline exceeded')), 600000); }),
     ]);
   } finally { clearTimeout(deadline); }

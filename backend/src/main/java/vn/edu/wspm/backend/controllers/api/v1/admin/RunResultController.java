@@ -22,8 +22,9 @@ public class RunResultController {
     }
     @GetMapping(value = "/patterns", produces = "application/json")
     public ResponseEntity<?> patterns(@PathVariable("runId") String runId, HttpServletRequest request) throws IOException {
-        check(request, Set.of("view", "page", "size"));
-        return response(service.page(runId, request.getParameter("view"), request.getParameter("page"), request.getParameter("size")), request);
+        check(request, Set.of("view", "page", "size", "kind"));
+        return response(service.page(runId, request.getParameter("view"), request.getParameter("page"),
+                request.getParameter("size"), request.getParameter("kind")), request);
     }
     @GetMapping(value = "/patterns/{patternId}", produces = "application/json")
     public ResponseEntity<?> detail(@PathVariable("runId") String runId, @PathVariable("patternId") String patternId,

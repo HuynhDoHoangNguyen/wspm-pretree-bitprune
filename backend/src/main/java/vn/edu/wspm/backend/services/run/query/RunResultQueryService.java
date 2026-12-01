@@ -95,12 +95,26 @@ public class RunResultQueryService {
         return context;
     }
     public Page page(String runId, String view, String page, String size) {
+        return page(runId, view, page, size, null);
+    }
+    public Page page(String runId, String view, String page, String size, String rawKind) {
         int p = MiningWorkspaceReadService.integer(page, 1, 1, 100_000);
         int s = MiningWorkspaceReadService.integer(size, 20, 1, 100);
+        PatternKind kind = parseKind(rawKind);
         var context = readable(runId, view);
-        var rows = query(runId, () -> repository.page(runId, (p - 1) * s, s));
+        String total = kind == null ? context.metadata().storedPatternCount()
+                : query(runId, () -> repository.countByKind(runId, kind));
+        int offset = (p - 1) * s;
+        var rows = query(runId, () -> kind == null ? repository.page(runId, offset, s)
+                : repository.page(runId, offset, s, kind));
         rows.forEach(row -> validate(row, context));
-        return new Page(context.metadata(), List.copyOf(rows), p, s, context.metadata().storedPatternCount());
+        log.debug("Run pattern page read: runId={}, kind={}, page={}, returned={}", runId, kind, p, rows.size());
+        return new Page(context.metadata(), List.copyOf(rows), p, s, total);
+    }
+    private static PatternKind parseKind(String value) {
+        if (value == null) return null;
+        try { return PatternKind.valueOf(value); }
+        catch (IllegalArgumentException invalid) { throw ApplicationException.invalid("kind", "Unsupported pattern kind."); }
     }
     public PatternDetail detail(String runId, String patternId, String view) {
         decimalId(patternId);
