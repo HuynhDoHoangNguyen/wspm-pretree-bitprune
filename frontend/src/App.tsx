@@ -90,6 +90,8 @@ import ClientSignup from 'pages/client-signup';
 import ClientForgotPassword, { ClientChangePassword } from 'pages/client-forgot-password';
 import { AuthRoutes } from 'auth/AuthBoundary';
 import { createClientCatalogRoutes } from 'pages/client-catalog/routes';
+import { AdminInvoices, CustomerInvoices } from 'pages/invoices/InvoiceRoutes';
+import { customerInvoicePath } from 'pages/invoices/invoiceLocation';
 
 const queryClient = new QueryClient();
 
@@ -114,6 +116,8 @@ function App() {
                   <Route path="/category/:slug" element={<ClientCategory/>}/>
                   <Route path="/search" element={<ClientSearch/>}/>
                   <Route path="/signin" element={<ClientSignin/>}/>
+                  <Route path={customerInvoicePath} element={<CustomerInvoices/>}/>
+                  <Route path={customerInvoicePath + '/:invoiceId'} element={<CustomerInvoices/>}/>
                   <Route path="/user" element={(
                     <ProtectedRoute>
                       <ClientUser/>
@@ -197,6 +201,8 @@ function App() {
                   <Route path="/change-password" element={<ClientChangePassword/>}/>
                 </Route>
                 <Route path="/admin" element={<Admin/>}>
+                  <Route path="invoices" element={<AdminInvoices/>}/>
+                  <Route path="invoices/:invoiceId" element={<AdminInvoices/>}/>
                   <Route path="combos" element={<ComboAdmin/>}/>
                   <Route path="/admin/*" element={<AdminError/>}/>
                   <Route index element={<AdminHomePage/>}/>

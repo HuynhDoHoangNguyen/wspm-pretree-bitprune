@@ -28,6 +28,7 @@ import {
   Login,
   Logout,
   MessageCircle,
+  Receipt,
   Search,
   Settings,
   ShoppingCart,
@@ -41,6 +42,7 @@ import { useElementSize } from '@mantine/hooks';
 import useAuthStore from 'stores/use-auth-store';
 import { useSharedAuth } from 'auth/session';
 import { useSignOut } from 'auth/useSignOut';
+import { invoiceNavigation } from 'pages/invoices/invoiceLocation';
 import NotifyUtils from 'utils/NotifyUtils';
 import { useQuery } from 'react-query';
 import FetchUtils, { ErrorMessage } from 'utils/FetchUtils';
@@ -81,7 +83,8 @@ function ClientHeader() {
   const { ref: refHeaderStack, width: widthHeaderStack } = useElementSize();
 
   const { user: legacyUser, currentTotalCartItems } = useAuthStore();
-  const { user } = useSharedAuth();
+  const { user, forbidden } = useSharedAuth();
+  const invoices = user && !forbidden ? invoiceNavigation(user.roles) : undefined;
 
   // Search state & function
   const navigate = useNavigate();
@@ -190,6 +193,9 @@ function ClientHeader() {
                     <Menu.Item icon={<User size={14}/>} component={Link} to="/user">
                       Tài khoản
                     </Menu.Item>
+                    {invoices && <Menu.Item icon={<Receipt size={14}/>} component={Link} to={invoices.path}>
+                      {invoices.label}
+                    </Menu.Item>}
                     <Menu.Item icon={<Settings size={14}/>} component={Link} to="/user/setting">
                       Thiết đặt
                     </Menu.Item>

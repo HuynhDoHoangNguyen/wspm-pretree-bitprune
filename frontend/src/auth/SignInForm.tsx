@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Container, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { adminInvoicePath, invoiceSignInDestination } from 'pages/invoices/invoiceLocation';
 import { authFieldErrors, AuthFormErrors, authMessage } from './api';
 import { authSession, useSharedAuth } from './session';
 
 export default function SignInForm({ admin = false }: { admin?: boolean }) {
   const state = useSharedAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const invoiceDestination = !admin ? invoiceSignInDestination(location.state?.invoiceReturnTo) : undefined;
   const [username, setUsername] = useState(''), [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(state.error || '');
   const [errors, setErrors] = useState<AuthFormErrors>({}), [serverErrors, setServerErrors] = useState<AuthFormErrors>({});
@@ -17,7 +20,12 @@ export default function SignInForm({ admin = false }: { admin?: boolean }) {
     const name = Object.keys(serverErrors)[0];
     if (!busy && name) form.current?.querySelector<HTMLInputElement>('[name="' + name + '"]')?.focus();
   }, [busy, serverErrors]);
-  const destination = state.user?.roles.includes('ADMIN') ? '/admin' : '/';
+  const landing = (roles?: string[]) => {
+    if (roles?.includes('ADMIN')) return invoiceDestination ? adminInvoicePath : '/admin';
+    if (invoiceDestination && roles?.includes('CUSTOMER')) return invoiceDestination;
+    return '/';
+  };
+  const destination = landing(state.user?.roles);
   if (state.status === 'authenticated' && !admin) return <Navigate to={destination} replace/>;
   function focus(fields: AuthFormErrors) {
     const name = Object.keys(fields)[0];
@@ -40,7 +48,7 @@ export default function SignInForm({ admin = false }: { admin?: boolean }) {
       const user = authSession.useStore.getState().user;
       if (mounted.current) {
         if (admin && !user?.roles.includes('ADMIN')) setError('Tài khoản đã đăng nhập nhưng không có quyền ADMIN.');
-        else navigate(user?.roles.includes('ADMIN') ? '/admin' : '/', { replace: true });
+        else navigate(landing(user?.roles), { replace: true });
       }
     } catch (failure) { if (mounted.current) {
       const fields = authFieldErrors(failure); setServerErrors(fields); setError(authMessage(failure));

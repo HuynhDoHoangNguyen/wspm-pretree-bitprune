@@ -62,6 +62,7 @@ docs/wdm/*
 docs/database/*
 !docs/database/laptop-combo-system-redesign.md
 !docs/database/laptop-combo-data-dictionary.md
+!docs/database/invoice-business-spec.md
 !docs/database/laptop-combo-seed-data-plan.md
 !docs/database/V2__complete_laptop_combo_schema.sql
 !docs/research/

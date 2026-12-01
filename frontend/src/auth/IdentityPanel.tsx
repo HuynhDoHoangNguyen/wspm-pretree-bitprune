@@ -1,12 +1,15 @@
 import React from 'react';
-import { Avatar, Badge, Divider, Group, Paper, SimpleGrid, Stack, Text, Title, useMantineTheme } from '@mantine/core';
+import { Avatar, Badge, Button, Divider, Group, Paper, SimpleGrid, Stack, Text, Title, useMantineTheme } from '@mantine/core';
+import { Link } from 'react-router-dom';
+import { invoiceNavigation } from 'pages/invoices/invoiceLocation';
 import { useSharedAuth } from './session';
 
 export default function IdentityPanel() {
-  const { user } = useSharedAuth();
+  const { user, forbidden } = useSharedAuth();
   const theme = useMantineTheme();
   const muted = theme.colors.gray[theme.colorScheme === 'dark' ? 4 : 7];
   if (!user) return null;
+  const invoices = forbidden ? undefined : invoiceNavigation(user.roles);
   const names: Record<string, string> = { ADMIN: 'Quản trị viên', CUSTOMER: 'Khách hàng' };
   return <Stack spacing="lg" py="lg" style={{ maxWidth: 960, margin: '0 auto' }} sx={{ fontFamily: '"Segoe UI", Arial, sans-serif',
     '& .mantine-Text-root, & .mantine-Title-root': { fontFamily: 'inherit' } }}>
@@ -33,5 +36,8 @@ export default function IdentityPanel() {
         </SimpleGrid>
       </Stack>
     </Paper>
+    {invoices && <Button component={Link} to={invoices.path} variant="light" style={{ alignSelf: 'flex-start' }}>
+      {invoices.label}
+    </Button>}
   </Stack>;
 }
